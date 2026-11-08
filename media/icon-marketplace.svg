@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1D5296"/>
+      <stop offset="1" stop-color="#0F2A52"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="70" cy="40" r="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="front" x1="0" y1="104" x2="0" y2="224" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD978"/>
+      <stop offset="1" stop-color="#FFBF3F"/>
+    </linearGradient>
+    <!-- folder with its tab -->
+    <path id="folder" d="M36 86q0-14 14-14h42l16 16h82q14 0 14 14v84q0 14-14 14H50q-14 0-14-14z"/>
+  </defs>
+  <rect width="256" height="256" rx="52" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="52" fill="url(#glow)"/>
+  <g transform="translate(8 -12)">
+    <!-- another project behind -->
+    <use href="#folder" transform="translate(18 -18)" fill="#4A8BD6" opacity="0.6"/>
+    <use href="#folder" fill="#E39A2D"/>
+    <!-- the front of the folder is a chat bubble -->
+    <path fill="url(#front)" d="M50 104h140q14 0 14 14v68q0 14-14 14H90l-28 26 5-26H50q-14 0-14-14v-68q0-14 14-14z"/>
+    <g fill="#143B70">
+      <circle cx="86" cy="152" r="11"/>
+      <circle cx="120" cy="152" r="11"/>
+      <circle cx="154" cy="152" r="11"/>
+    </g>
+  </g>
+</svg>

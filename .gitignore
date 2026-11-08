@@ -1,0 +1,8 @@
+node_modules/
+out/
+*.vsix
+scripts/screenshots/Проекты/
+scripts/screenshots/claude/
+scripts/screenshots/ready.txt
+scripts/screenshots/*.png
+scripts/screenshots/*.vsix

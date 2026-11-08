@@ -1,0 +1,10 @@
+{
+  "name": "demo-driver",
+  "displayName": "Demo driver",
+  "description": "Arranges VS Code for README screenshots",
+  "version": "0.0.6",
+  "publisher": "demo",
+  "engines": { "vscode": "^1.90.0" },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js"
+}

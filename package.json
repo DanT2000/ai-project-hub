@@ -1,0 +1,793 @@
+{
+  "name": "claude-project-hub",
+  "displayName": "Project Hub for Claude Code",
+  "description": "Неофициальное расширение: проекты и чаты Claude Code в одной панели — открыть проект с последним чатом, в этом или новом окне, на любой глубине папок.",
+  "version": "0.12.0",
+  "publisher": "appswire",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#16396B",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "projects",
+    "project manager",
+    "chats",
+    "sessions",
+    "проекты",
+    "чаты"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DanT2000/claude-project-hub.git"
+  },
+  "homepage": "https://github.com/DanT2000/claude-project-hub#readme",
+  "bugs": {
+    "url": "https://github.com/DanT2000/claude-project-hub/issues"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "claudeProjectHub",
+          "title": "Проекты и чаты",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "claudeProjectHub": [
+        {
+          "id": "claudeProjectHub.current",
+          "name": "Чаты проекта",
+          "initialSize": 1,
+          "when": "config.claudeProjectHub.location != 'explorer'"
+        },
+        {
+          "id": "claudeProjectHub.projects",
+          "name": "Проекты",
+          "initialSize": 2,
+          "when": "config.claudeProjectHub.location != 'explorer'"
+        },
+        {
+          "id": "claudeProjectHub.files",
+          "name": "Файлы проекта",
+          "initialSize": 3,
+          "when": "config.claudeProjectHub.location != 'explorer' && config.claudeProjectHub.showFiles"
+        }
+      ],
+      "explorer": [
+        {
+          "id": "claudeProjectHub.explorerChats",
+          "name": "Чаты проекта",
+          "when": "config.claudeProjectHub.location == 'explorer'"
+        },
+        {
+          "id": "claudeProjectHub.explorerProjects",
+          "name": "Проекты",
+          "when": "config.claudeProjectHub.location == 'explorer'"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "claudeProjectHub.projects",
+        "contents": "Выберите папку, в которой лежат ваши проекты.\n[Выбрать папку проектов](command:claudeProjectHub.selectRoot)",
+        "when": "!claudeProjectHub.hasRoot"
+      },
+      {
+        "view": "claudeProjectHub.explorerProjects",
+        "contents": "Выберите папку, в которой лежат ваши проекты.\n[Выбрать папку проектов](command:claudeProjectHub.selectRoot)",
+        "when": "!claudeProjectHub.hasRoot"
+      },
+      {
+        "view": "claudeProjectHub.current",
+        "contents": "Проект не открыт. Дважды кликните проект в списке проектов.",
+        "when": "workspaceFolderCount == 0"
+      },
+      {
+        "view": "claudeProjectHub.explorerChats",
+        "contents": "Проект не открыт. Дважды кликните проект в списке проектов.",
+        "when": "workspaceFolderCount == 0"
+      },
+      {
+        "view": "claudeProjectHub.current",
+        "contents": "Чатов в этом проекте пока нет.\n[Начать чат](command:claudeProjectHub.newChatCurrent)",
+        "when": "workspaceFolderCount > 0"
+      },
+      {
+        "view": "claudeProjectHub.explorerChats",
+        "contents": "Чатов в этом проекте пока нет.\n[Начать чат](command:claudeProjectHub.newChatCurrent)",
+        "when": "workspaceFolderCount > 0"
+      },
+      {
+        "view": "claudeProjectHub.files",
+        "contents": "Проект не открыт.",
+        "when": "workspaceFolderCount == 0"
+      }
+    ],
+    "commands": [
+      {
+        "command": "claudeProjectHub.refresh",
+        "title": "Обновить",
+        "icon": "$(refresh)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.sortByName",
+        "title": "Сортировать по алфавиту",
+        "icon": "$(case-sensitive)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.sortByActivity",
+        "title": "Сортировать по последнему чату",
+        "icon": "$(history)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.createProject",
+        "title": "Новый проект",
+        "icon": "$(new-folder)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.selectRoot",
+        "title": "Выбрать папку проектов",
+        "icon": "$(folder-library)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.newChatCurrent",
+        "title": "Новый чат в открытом проекте",
+        "icon": "$(add)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.searchChats",
+        "title": "Найти чат…",
+        "icon": "$(search)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.click",
+        "title": "Выбрать"
+      },
+      {
+        "command": "claudeProjectHub.openProject",
+        "title": "Открыть в этом окне",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "claudeProjectHub.openProjectNewWindow",
+        "title": "Открыть в новом окне",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "claudeProjectHub.newChat",
+        "title": "Новый чат",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "claudeProjectHub.revealInOS",
+        "title": "Открыть в проводнике"
+      },
+      {
+        "command": "claudeProjectHub.pinProject",
+        "title": "Закрепить наверху",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "claudeProjectHub.unpinProject",
+        "title": "Открепить",
+        "icon": "$(pinned)"
+      },
+      {
+        "command": "claudeProjectHub.deleteProject",
+        "title": "Удалить проект…",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "claudeProjectHub.openChat",
+        "title": "Открыть чат"
+      },
+      {
+        "command": "claudeProjectHub.openChatNewWindow",
+        "title": "Открыть чат в новом окне",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "claudeProjectHub.chooseLocation",
+        "title": "Где показывать разделы Claude…",
+        "icon": "$(layout)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.toggleFiles",
+        "title": "Показывать файлы проекта во вкладке",
+        "category": "Project Hub for Claude Code",
+        "toggled": "config.claudeProjectHub.showFiles"
+      },
+      {
+        "command": "claudeProjectHub.refreshFiles",
+        "title": "Обновить",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "claudeProjectHub.showLog",
+        "title": "Показать журнал",
+        "icon": "$(output)",
+        "category": "Project Hub for Claude Code"
+      },
+      {
+        "command": "claudeProjectHub.createProjectIn",
+        "title": "Новый проект внутри…",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "claudeProjectHub.fileNew",
+        "title": "Новый файл…",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "claudeProjectHub.folderNew",
+        "title": "Новая папка…",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "claudeProjectHub.fileOpenToSide",
+        "title": "Открыть сбоку"
+      },
+      {
+        "command": "claudeProjectHub.fileOpenWith",
+        "title": "Открыть с помощью…"
+      },
+      {
+        "command": "claudeProjectHub.fileOpenPreview",
+        "title": "Открыть предпросмотр"
+      },
+      {
+        "command": "claudeProjectHub.fileRevealInOS",
+        "title": "Открыть в проводнике Windows"
+      },
+      {
+        "command": "claudeProjectHub.fileOpenInTerminal",
+        "title": "Открыть в терминале"
+      },
+      {
+        "command": "claudeProjectHub.fileFindInFolder",
+        "title": "Найти в папке…"
+      },
+      {
+        "command": "claudeProjectHub.fileSelectForCompare",
+        "title": "Выбрать для сравнения"
+      },
+      {
+        "command": "claudeProjectHub.fileCompareWithSelected",
+        "title": "Сравнить с выбранным"
+      },
+      {
+        "command": "claudeProjectHub.fileCut",
+        "title": "Вырезать"
+      },
+      {
+        "command": "claudeProjectHub.fileCopy",
+        "title": "Копировать"
+      },
+      {
+        "command": "claudeProjectHub.filePaste",
+        "title": "Вставить"
+      },
+      {
+        "command": "claudeProjectHub.fileCopyPath",
+        "title": "Копировать путь"
+      },
+      {
+        "command": "claudeProjectHub.fileCopyRelativePath",
+        "title": "Копировать относительный путь"
+      },
+      {
+        "command": "claudeProjectHub.fileRename",
+        "title": "Переименовать…"
+      },
+      {
+        "command": "claudeProjectHub.fileDelete",
+        "title": "Удалить"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "claudeProjectHub.newChatCurrent",
+          "when": "view =~ /^claudeProjectHub[.](current|explorerChats)$/ && workspaceFolderCount > 0",
+          "group": "navigation@1"
+        },
+        {
+          "command": "claudeProjectHub.searchChats",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/",
+          "group": "navigation@0"
+        },
+        {
+          "command": "claudeProjectHub.createProject",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "claudeProjectHub.sortByName",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && config.claudeProjectHub.projectSort != 'name'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "claudeProjectHub.sortByActivity",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && config.claudeProjectHub.projectSort == 'name'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "claudeProjectHub.refresh",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "claudeProjectHub.selectRoot",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/",
+          "group": "navigation@4"
+        },
+        {
+          "command": "claudeProjectHub.chooseLocation",
+          "when": "view =~ /^claudeProjectHub[.]/",
+          "group": "9_layout@1"
+        },
+        {
+          "command": "claudeProjectHub.toggleFiles",
+          "when": "view =~ /^claudeProjectHub[.](current|projects|files)$/",
+          "group": "9_layout@2"
+        },
+        {
+          "command": "claudeProjectHub.showLog",
+          "when": "view =~ /^claudeProjectHub[.]/",
+          "group": "9_layout@9"
+        },
+        {
+          "command": "claudeProjectHub.refreshFiles",
+          "when": "view == claudeProjectHub.files",
+          "group": "navigation@3"
+        },
+        {
+          "command": "claudeProjectHub.fileNew",
+          "when": "view == claudeProjectHub.files",
+          "group": "navigation@1"
+        },
+        {
+          "command": "claudeProjectHub.folderNew",
+          "when": "view == claudeProjectHub.files",
+          "group": "navigation@2"
+        },
+        {
+          "command": "claudeProjectHub.fileRevealInOS",
+          "when": "view == claudeProjectHub.files",
+          "group": "1_open@1"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenInTerminal",
+          "when": "view == claudeProjectHub.files",
+          "group": "1_open@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "claudeProjectHub.newChat",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "inline@1"
+        },
+        {
+          "command": "claudeProjectHub.openProjectNewWindow",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "inline@2"
+        },
+        {
+          "command": "claudeProjectHub.openProject",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "1_open@1"
+        },
+        {
+          "command": "claudeProjectHub.openProjectNewWindow",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "1_open@2"
+        },
+        {
+          "command": "claudeProjectHub.newChat",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "1_open@3"
+        },
+        {
+          "command": "claudeProjectHub.revealInOS",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "2_other@1"
+        },
+        {
+          "command": "claudeProjectHub.pinProject",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project.*[.]unpinned$/",
+          "group": "1_pin@1"
+        },
+        {
+          "command": "claudeProjectHub.unpinProject",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project.*[.]pinned$/",
+          "group": "1_pin@1"
+        },
+        {
+          "command": "claudeProjectHub.deleteProject",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project[.](pinned|unpinned)$/",
+          "group": "3_delete@1"
+        },
+        {
+          "command": "claudeProjectHub.openChatNewWindow",
+          "when": "view =~ /^claudeProjectHub[.]/ && viewItem == claudeProjectHub.chat",
+          "group": "inline@1"
+        },
+        {
+          "command": "claudeProjectHub.openChat",
+          "when": "view =~ /^claudeProjectHub[.]/ && viewItem == claudeProjectHub.chat",
+          "group": "1_open@1"
+        },
+        {
+          "command": "claudeProjectHub.openChatNewWindow",
+          "when": "view =~ /^claudeProjectHub[.]/ && viewItem == claudeProjectHub.chat",
+          "group": "1_open@2"
+        },
+        {
+          "command": "claudeProjectHub.createProjectIn",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "group": "2_other@0"
+        },
+        {
+          "command": "claudeProjectHub.fileNew",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir)$/",
+          "group": "1_new@1"
+        },
+        {
+          "command": "claudeProjectHub.folderNew",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir)$/",
+          "group": "1_new@2"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenToSide",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.]file/",
+          "group": "2_open@1"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenWith",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.]file/",
+          "group": "2_open@2"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenPreview",
+          "when": "view == claudeProjectHub.files && viewItem == claudeProjectHub.file.md",
+          "group": "2_open@3"
+        },
+        {
+          "command": "claudeProjectHub.fileRevealInOS",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir|file)/",
+          "group": "3_reveal@1"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenInTerminal",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir|file)/",
+          "group": "3_reveal@2"
+        },
+        {
+          "command": "claudeProjectHub.fileFindInFolder",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir)$/",
+          "group": "4_search@1"
+        },
+        {
+          "command": "claudeProjectHub.fileSelectForCompare",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.]file/",
+          "group": "5_compare@1"
+        },
+        {
+          "command": "claudeProjectHub.fileCompareWithSelected",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.]file/ && claudeProjectHub.hasCompare",
+          "group": "5_compare@2"
+        },
+        {
+          "command": "claudeProjectHub.fileCut",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](dir|file)/",
+          "group": "6_clipboard@1"
+        },
+        {
+          "command": "claudeProjectHub.fileCopy",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](dir|file)/",
+          "group": "6_clipboard@2"
+        },
+        {
+          "command": "claudeProjectHub.filePaste",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir|file)/ && claudeProjectHub.canPaste",
+          "group": "6_clipboard@3"
+        },
+        {
+          "command": "claudeProjectHub.fileCopyPath",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](root|dir|file)/",
+          "group": "7_path@1"
+        },
+        {
+          "command": "claudeProjectHub.fileCopyRelativePath",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](dir|file)/",
+          "group": "7_path@2"
+        },
+        {
+          "command": "claudeProjectHub.fileRename",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](dir|file)/",
+          "group": "8_edit@1"
+        },
+        {
+          "command": "claudeProjectHub.fileDelete",
+          "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](dir|file)/",
+          "group": "8_edit@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "claudeProjectHub.click",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.pinProject",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.unpinProject",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.deleteProject",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.openProject",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.openProjectNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.newChat",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.revealInOS",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.openChat",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.openChatNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.refreshFiles",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.createProjectIn",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileNew",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.folderNew",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenToSide",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenWith",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenPreview",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileRevealInOS",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileOpenInTerminal",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileFindInFolder",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileSelectForCompare",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileCompareWithSelected",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileCut",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileCopy",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.filePaste",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileCopyPath",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileCopyRelativePath",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileRename",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.fileDelete",
+          "when": "false"
+        },
+        {
+          "command": "claudeProjectHub.sortByName",
+          "when": "config.claudeProjectHub.projectSort != 'name'"
+        },
+        {
+          "command": "claudeProjectHub.sortByActivity",
+          "when": "config.claudeProjectHub.projectSort == 'name'"
+        }
+      ],
+      "viewContainer/title": [
+        {
+          "command": "claudeProjectHub.chooseLocation",
+          "when": "viewContainer == workbench.view.extension.claudeProjectHub",
+          "group": "1_settings@1"
+        },
+        {
+          "command": "claudeProjectHub.toggleFiles",
+          "when": "viewContainer == workbench.view.extension.claudeProjectHub",
+          "group": "1_settings@2"
+        },
+        {
+          "command": "claudeProjectHub.selectRoot",
+          "when": "viewContainer == workbench.view.extension.claudeProjectHub",
+          "group": "1_settings@3"
+        },
+        {
+          "command": "claudeProjectHub.showLog",
+          "when": "viewContainer == workbench.view.extension.claudeProjectHub",
+          "group": "2_log@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Project Hub for Claude Code",
+      "properties": {
+        "claudeProjectHub.rootFolder": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Папка, в которой лежат ваши проекты. Каждая подпапка — отдельный проект со своими чатами Claude Code."
+        },
+        "claudeProjectHub.pinnedProjects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Закреплённые проекты: пути к папкам в том порядке, в каком они стоят вверху списка «Проекты». Удобнее менять правым кликом по проекту и перетаскиванием."
+        },
+        "claudeProjectHub.projectSort": {
+          "type": "string",
+          "enum": [
+            "activity",
+            "name"
+          ],
+          "enumDescriptions": [
+            "Сверху проекты с самым свежим чатом.",
+            "По алфавиту, как в Проводнике Windows: без учёта регистра, числа по значению, латиница перед кириллицей."
+          ],
+          "default": "activity",
+          "markdownDescription": "Порядок проектов в списке «Проекты» (закреплённые всегда сверху). Переключается кнопкой в шапке списка."
+        },
+        "claudeProjectHub.openChatOnProjectOpen": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "При открытии проекта сразу открывать его последний чат Claude Code (или новый, если чатов нет)."
+        },
+        "claudeProjectHub.claudeDataDir": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Каталог данных Claude Code. Пусто — `CLAUDE_CONFIG_DIR` или `~/.claude`."
+        },
+        "claudeProjectHub.location": {
+          "type": "string",
+          "enum": [
+            "panel",
+            "explorer"
+          ],
+          "enumDescriptions": [
+            "Отдельная вкладка «Проекты и чаты» слева: чаты, проекты и (по желанию) файлы проекта. Проводник остаётся стандартным.",
+            "Всё в Проводнике: разделы «Чаты проекта» и «Проекты» под файлами."
+          ],
+          "default": "panel",
+          "markdownDescription": "Где показывать чаты и список проектов."
+        },
+        "claudeProjectHub.showFiles": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Показывать во вкладке «Проекты и чаты» раздел «Файлы проекта» (дерево файлов со значками из темы Проводника)."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "claudeProjectHub.fileRename",
+        "key": "f2",
+        "when": "focusedView == claudeProjectHub.files && !inputFocus"
+      },
+      {
+        "command": "claudeProjectHub.fileDelete",
+        "key": "delete",
+        "when": "focusedView == claudeProjectHub.files && !inputFocus"
+      },
+      {
+        "command": "claudeProjectHub.fileCut",
+        "key": "ctrl+x",
+        "mac": "cmd+x",
+        "when": "focusedView == claudeProjectHub.files && !inputFocus"
+      },
+      {
+        "command": "claudeProjectHub.fileCopy",
+        "key": "ctrl+c",
+        "mac": "cmd+c",
+        "when": "focusedView == claudeProjectHub.files && !inputFocus"
+      },
+      {
+        "command": "claudeProjectHub.filePaste",
+        "key": "ctrl+v",
+        "mac": "cmd+v",
+        "when": "focusedView == claudeProjectHub.files && !inputFocus"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "tsc -p ./ && node --test out/test/*.test.js",
+    "package": "npm run compile && vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  }
+}
