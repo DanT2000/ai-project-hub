@@ -4,7 +4,7 @@ let channel: vscode.LogOutputChannel | undefined;
 
 /**
  * "Project Hub for Claude Code" in the Output panel. VS Code also writes it to
- * <logs>/window<N>/exthost/local.claude-project-hub/Project Hub for Claude Code.log.
+ * <logs>/window<N>/exthost/appswire.claude-project-hub/Project Hub for Claude Code.log.
  */
 export function initLog(ctx: vscode.ExtensionContext): vscode.LogOutputChannel {
   channel = vscode.window.createOutputChannel('Project Hub for Claude Code', { log: true });
