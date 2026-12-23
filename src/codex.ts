@@ -110,3 +110,15 @@ export function codexChatResource(id: string): string {
   if (!CODEX_ID.test(id) || id.length !== 36) throw new Error('Invalid Codex chat ID');
   return `openai-codex://route/local/${id}`;
 }
+
+let newChats = 0;
+
+/**
+ * Address of a new Codex chat editor. Codex's own `chatgpt.newCodexPanel` always uses
+ * `…/extension/panel/new` and allows one editor per address, so a second new chat only
+ * showed the first one again; a unique query makes each address distinct.
+ */
+export function newCodexChatResource(): string {
+  newChats += 1;
+  return `openai-codex://route/extension/panel/new?hub=${Date.now().toString(36)}${newChats}`;
+}

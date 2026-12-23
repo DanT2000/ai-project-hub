@@ -47,3 +47,4 @@
 - В 0.13.1 кнопки нового чата сразу используют `defaultProvider`. Команды `useCodexByDefault` / `useClaudeByDefault` в меню «⋯» меняют глобальную настройку, текущий выбор отмечен через `toggled` в манифесте.
 
 - В 0.14.0 `newChatMode` управляет кнопками: `buttons` (по умолчанию, два SVG-значка), `ask` (плюс с выбором), `default` (плюс с `defaultProvider`). Меню «⋯» → «Кнопки новых чатов» переключает режим. `newClaudeChat` / `newCodexChat` всегда открывают заданного помощника независимо от режима; доступны в заголовке чатов и на строках проектов.
+- В 0.14.3 новый чат Codex открывается не командой `chatgpt.newCodexPanel`, а `vscode.openWith` на `openai-codex://route/extension/panel/new?hub=<уникальное>` (`newCodexChatResource`). Codex открывает новый чат всегда по одному адресу `…/panel/new` и разрешает один редактор на адрес, поэтому второй «новый чат» только показывал первый. Если `openWith` упадёт, остаётся запасной вызов `chatgpt.newCodexPanel`.

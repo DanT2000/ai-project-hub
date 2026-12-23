@@ -2,7 +2,7 @@
   "name": "claude-project-hub",
   "displayName": "AI Project Hub — Claude Code & Codex",
   "description": "Проекты и чаты Claude Code и Codex в одной панели VS Code: папки, история и поиск.",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "publisher": "appswire",
   "license": "MIT",
   "icon": "media/icon.png",

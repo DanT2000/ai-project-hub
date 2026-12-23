@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { samePath, normPath } from './sessions';
 import { ChatProvider, listSessionFiles } from './chatSources';
-import { codexChatResource } from './codex';
+import { codexChatResource, newCodexChatResource } from './codex';
 import { ensureWorkspaceFile } from './workspaceFile';
 import { log } from './log';
 
@@ -105,7 +105,14 @@ export class Opener {
       if (!codex.isActive) await codex.activate();
       if (sessionId) {
         await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.parse(codexChatResource(sessionId)), 'chatgpt.conversationEditor');
-      } else {
+        return;
+      }
+      const resource = newCodexChatResource();
+      try {
+        await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.parse(resource), 'chatgpt.conversationEditor');
+        log.info(`new Codex chat ${resource} for ${folder}`);
+      } catch (e) {
+        log.warn(`new Codex chat ${resource} failed, using chatgpt.newCodexPanel: ${e}`);
         await vscode.commands.executeCommand('chatgpt.newCodexPanel');
       }
       return;

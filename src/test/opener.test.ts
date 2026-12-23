@@ -26,16 +26,46 @@ function context() {
   return { globalState: { get: (key: string) => values.get(key), update: async (key: string, value: unknown) => { values.set(key, value); } } } as any;
 }
 
-test('opening a selected Codex chat uses its custom editor; a new chat uses the Codex panel', async () => {
+test('opening a selected Codex chat uses its custom editor', async () => {
   commands.length = 0;
   const opener = new Opener(context(), () => '');
   await opener.openChat('project', { kind: 'session', id: ID, provider: 'codex' });
-  await opener.openChat('project', { kind: 'new', provider: 'codex' });
   await opener.openChat('project', { kind: 'session', id: ID, provider: 'claude' });
   assert.deepEqual(commands, [
     ['vscode.openWith', `openai-codex://route/local/${ID}`, 'chatgpt.conversationEditor'],
-    ['chatgpt.newCodexPanel'], ['claude-vscode.editor.open', ID],
+    ['claude-vscode.editor.open', ID],
   ]);
+});
+
+// chatgpt.newCodexPanel always opens openai-codex://route/extension/panel/new, and Codex
+// allows one editor per address, so a second click only showed the first new chat again
+test('every new Codex chat opens its own editor', async () => {
+  commands.length = 0;
+  const opener = new Opener(context(), () => '');
+  await opener.openChat('project', { kind: 'new', provider: 'codex' });
+  await opener.openChat('project', { kind: 'new', provider: 'codex' });
+  assert.equal(commands.length, 2);
+  for (const [command, uri, viewType] of commands) {
+    assert.equal(command, 'vscode.openWith');
+    assert.match(String(uri), /^openai-codex:\/\/route\/extension\/panel\/new\?hub=\w+$/);
+    assert.equal(viewType, 'chatgpt.conversationEditor');
+  }
+  assert.notEqual(commands[0][1], commands[1][1]);
+});
+
+test('a new Codex chat falls back to the Codex command if its editor cannot open', async () => {
+  commands.length = 0;
+  const original = vscode.commands.executeCommand;
+  vscode.commands.executeCommand = async (...args: unknown[]) => {
+    commands.push(args);
+    if (args[0] === 'vscode.openWith') throw new Error('no such editor');
+  };
+  try {
+    await new Opener(context(), () => '').openChat('project', { kind: 'new', provider: 'codex' });
+  } finally {
+    vscode.commands.executeCommand = original;
+  }
+  assert.deepEqual(commands.map(c => c[0]), ['vscode.openWith', 'chatgpt.newCodexPanel']);
 });
 
 test('switching project windows preserves the Codex provider and requested chat', async () => {
