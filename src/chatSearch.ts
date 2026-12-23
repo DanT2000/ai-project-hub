@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { IndexedChat, chatTitle, loadIndex, saveIndex, searchChats, updateIndex } from './search';
 import { normPath } from './sessions';
+import { ChatProvider } from './chatSources';
 import { formatWhen } from './tree';
 import { log } from './log';
 
@@ -25,7 +26,8 @@ export interface ChatSearchOptions {
   indexFile: string;
   dataDir: () => string;
   root: () => string;
-  open: (folder: string, sessionId: string, newWindow: boolean) => Promise<void>;
+  codexDir?: () => string;
+  open: (folder: string, sessionId: string, newWindow: boolean, provider?: ChatProvider) => Promise<void>;
 }
 
 /** All chats of all projects in one search box, by their words, titles and project names. */
@@ -77,7 +79,7 @@ export class ChatSearch {
         .map(
           (h): ChatPick => ({
             label: `$(comment-discussion) ${chatTitle(h.chat) ?? `Чат ${h.chat.id.slice(0, 8)}`}`,
-            description: `${this.projectLabel(h.chat.cwd)} · ${formatWhen(new Date(h.chat.mtimeMs))}`,
+            description: `${h.chat.provider === 'codex' ? 'Codex' : 'Claude'} · ${this.projectLabel(h.chat.cwd)} · ${formatWhen(new Date(h.chat.mtimeMs))}`,
             detail: h.snippet,
             alwaysShow: true,
             buttons: [NEW_WINDOW],
@@ -92,7 +94,7 @@ export class ChatSearch {
       if (!item?.chat.cwd) return;
       pick.hide();
       log.info(`search "${pick.value}": opening chat ${item.chat.id} in ${item.chat.cwd}`);
-      this.options.open(item.chat.cwd, item.chat.id, newWindow).catch(e => log.error('opening a found chat failed', e));
+      this.options.open(item.chat.cwd, item.chat.id, newWindow, item.chat.provider).catch(e => log.error('opening a found chat failed', e));
     };
     pick.onDidChangeValue(render);
     pick.onDidAccept(() => choose(pick.selectedItems[0], false));
@@ -132,7 +134,7 @@ export class ChatSearch {
     const chats = await updateIndex(this.options.dataDir(), previous, (done, total, partial) => {
       this.chats = partial;
       onProgress(done, total);
-    });
+    }, this.options.codexDir?.());
     this.chats = chats;
     const changed = fingerprint(chats) !== before;
     if (changed) saveIndex(this.options.indexFile, chats);
@@ -141,5 +143,5 @@ export class ChatSearch {
 }
 
 function fingerprint(chats: readonly IndexedChat[]): string {
-  return chats.map(c => `${c.file}:${c.size}`).join('|');
+  return chats.map(c => `${c.file}:${c.size}:${c.aiTitle ?? ''}:${c.cwd ?? ''}`).join('|');
 }

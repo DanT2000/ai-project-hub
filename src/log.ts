@@ -3,11 +3,11 @@ import * as vscode from 'vscode';
 let channel: vscode.LogOutputChannel | undefined;
 
 /**
- * "Project Hub for Claude Code" in the Output panel. VS Code also writes it to
- * <logs>/window<N>/exthost/appswire.claude-project-hub/Project Hub for Claude Code.log.
+ * "AI Project Hub" in the Output panel. VS Code also writes it to
+ * <logs>/window<N>/exthost/appswire.claude-project-hub/AI Project Hub.log.
  */
 export function initLog(ctx: vscode.ExtensionContext): vscode.LogOutputChannel {
-  channel = vscode.window.createOutputChannel('Project Hub for Claude Code', { log: true });
+  channel = vscode.window.createOutputChannel('AI Project Hub', { log: true });
   ctx.subscriptions.push(channel);
   return channel;
 }
@@ -36,7 +36,7 @@ export function guarded<A extends unknown[], R>(
       log.error(`command ${name} failed`, e);
       const openLog = 'Открыть журнал';
       void vscode.window
-        .showErrorMessage(`Project Hub for Claude Code: ${describeError(e)}`, openLog)
+        .showErrorMessage(`AI Project Hub: ${describeError(e)}`, openLog)
         .then(choice => choice === openLog && log.show());
       return undefined;
     }

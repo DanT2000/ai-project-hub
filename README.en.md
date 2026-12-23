@@ -2,22 +2,22 @@
 
 **[🇷🇺 Русский](README.md)** · 🇬🇧 English
 
-<img src="media/icon.png" width="112" alt="Project Hub for Claude Code">
+<img src="media/icon.png" width="112" alt="AI Project Hub">
 
-# Project Hub for Claude Code
+# AI Project Hub
 
-**All your projects and their Claude Code chats in one VS Code panel.**
+**All your projects and their Claude Code and Codex chats in one VS Code panel.**
 
 No need to keep ten windows open just so you don't lose your chats.
 Close a project, and when you need it again, open it in one click with its last chat already there.
 
-<sub>*The interface is in Russian for now. Unofficial, not affiliated with Anthropic.*</sub>
+<sub>*The interface is in Russian for now. Unofficial, not affiliated with Anthropic or OpenAI.*</sub>
 
 [![Install](https://img.shields.io/badge/Install-VS%20Code%20Marketplace-F5B83D?style=for-the-badge)](https://marketplace.visualstudio.com/items?itemName=appswire.claude-project-hub)
 
 [![License](https://img.shields.io/badge/License-MIT-8A8A94?style=flat-square)](LICENSE)
 [![VS Code](https://img.shields.io/badge/VS%20Code-1.90%2B-8A8A94?style=flat-square)](https://code.visualstudio.com/)
-[![Stars](https://img.shields.io/github/stars/DanT2000/claude-project-hub?color=F5B83D&style=flat-square)](https://github.com/DanT2000/claude-project-hub/stargazers)
+[![Stars](https://img.shields.io/github/stars/DanT2000/ai-project-hub?color=F5B83D&style=flat-square)](https://github.com/DanT2000/ai-project-hub/stargazers)
 
 <br>
 
@@ -35,7 +35,7 @@ Close a project, and when you need it again, open it in one click with its last 
 
 <img src="docs/search.png" width="820" alt="Chat search: chats from different projects with a piece of the conversation">
 
-<sub>Remember what you talked about but not where? The magnifier in the Projects header searches every chat of every project at once:<br>titles, project names and the conversation itself. Free: it does not use your Claude limits.</sub>
+<sub>Remember what you talked about but not where? The magnifier in the Projects header searches every chat of every project at once:<br>titles, project names and the conversation itself. Free: it does not use your Claude or Codex limits.</sub>
 
 </div>
 
@@ -55,8 +55,8 @@ Close a project, and when you need it again, open it in one click with its last 
 
 ## 📥 Install
 
-1. You need the **[Claude Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** extension by Anthropic.
-2. In VS Code, open Extensions, search for **Project Hub for Claude Code** and click **Install**. Or from a file: `···` → **Install from VSIX…** → `claude-project-hub-*.vsix`.
+1. You need the **[Claude Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** extension by Anthropic, the **[Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)** extension by OpenAI, or both: the panel shows the chats of each.
+2. In VS Code, open Extensions, search for **AI Project Hub** and click **Install**. Or from a file: `···` → **Install from VSIX…** → `claude-project-hub-*.vsix`.
 3. A folder-with-chat icon appears on the left. Open it and pick your projects folder: the folder where your projects live, one subfolder per project.
 
 > **Note:** by default Claude Code deletes chats with no activity for 30 days. To come back to old projects, raise the limit: add `"cleanupPeriodDays": 3650` (10 years) to `~/.claude/settings.json`.
@@ -70,14 +70,15 @@ Two sections: the **project's chats** (the project open in this window) and **Pr
 | Action | What happens |
 |---|---|
 | Click | Just selects |
-| Double-click a project | Opens it in this window with its last chat (or a new one if it has none) |
+| Double-click a project | Opens it in this window with its latest Claude or Codex chat (or a new one if it has none) |
 | Double-click a chat | Opens that chat |
 | Ctrl+click | The same, in a new window |
-| Buttons on hover | "New chat" and "In a new window" |
+| Buttons on hover | New Claude Code chat, new Codex chat and "In a new window" |
 | Arrow next to a project | Its chats with titles and dates |
 | Magnifier in the Projects header | Search all chats of all projects |
 | `Aa` / clock in the Projects header | Sort by name / back to most recent chat |
 | `+` in the Projects header | Create a project and open it with a new chat |
+| Claude Code and Codex buttons in the project chats header | A new chat with that assistant in the open project. You can swap the two buttons for a single `+`, see below |
 | Right-click a project | Everything else: pin to top, open in the file manager, new project inside, delete (to the recycle bin, with confirmation) |
 | Drag a project onto a pinned one | Takes its place among the pinned. Folders on disk are not moved |
 
@@ -87,9 +88,25 @@ The sections live in their own tab by default, with a third section, **Project f
 
 ---
 
+## 🤖 Claude Code and Codex side by side
+
+Codex chats appear next to Claude chats: each project has one list, newest first, and every row says whose chat it is. A double-click opens the conversation in its own assistant, and opening a folder brings back the latest chat of either one.
+
+The new-chat buttons are set in `···` → "New chat buttons", with the current mode checked:
+
+- **Two buttons** (default): the orange star starts a Claude Code chat, the green terminal starts a Codex chat;
+- **One `+` that asks** which assistant to start;
+- **One `+` with the default assistant**: straight to Claude Code or straight to Codex.
+
+Codex history is read from `CODEX_HOME` or `~/.codex`. Local active chats are shown; archived ones, cloud tasks and subagent threads are not.
+
+Opening Codex chats needs the [Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) extension (`openai.chatgpt`). AI Project Hub opens the conversation in its editor; that is an internal Codex interface (checked on version 26.1209.21055) and may change when Codex updates.
+
+---
+
 ## 🔎 Chat search
 
-- Searches chat titles, project names and the conversation: your messages and Claude's answers, without command output or file contents.
+- Searches chat titles, project names and the conversation: your messages and the answers of Claude or Codex, without command output, file contents or reasoning.
 - Case doesn't matter, part of a word matches, and with several words you get the chats that have all of them.
 - Under each title, the piece of conversation around the match. Enter opens the chat in its project, the button on the row opens it in a new window.
 - With an empty box, the latest chats of all projects.
@@ -113,16 +130,19 @@ The first time, the extension reads all chats (a few seconds, with progress in t
 | `claudeProjectHub.showFiles` | The Project files section in the tab |
 | `claudeProjectHub.openChatOnProjectOpen` | Whether opening a project opens a chat |
 | `claudeProjectHub.claudeDataDir` | Where Claude Code keeps its data (`~/.claude` by default) |
+| `claudeProjectHub.codexDataDir` | Where Codex keeps its data (`CODEX_HOME` or `~/.codex` by default) |
+| `claudeProjectHub.newChatMode` | New chat buttons: `buttons` (two buttons), `ask` (one `+` that asks), `default` (one `+` with the default assistant) |
+| `claudeProjectHub.defaultProvider` | The default assistant, `claude` or `codex`: for the single `+` and for projects with no history |
 
 ---
 
 ## 🔒 What it reads and keeps
 
-The extension reads the chats Claude Code already saves in `~/.claude/projects` and opens them through the Claude Code extension's commands. It sends nothing anywhere.
+The extension reads the chats Claude Code already saves in `~/.claude/projects` and Codex in `~/.codex/sessions`, and opens them through those extensions' commands. It sends nothing anywhere.
 
 It keeps only the conversation text for search (`search-index.json` in its VS Code data folder, about 15 MB per hundred chats); the chats themselves are never changed.
 
-It is unofficial and depends on how Claude Code stores chats. If Anthropic changes that, something may stop working until an update — please open an [issue](https://github.com/DanT2000/claude-project-hub/issues).
+It is unofficial and depends on how Claude Code and Codex store chats. If Anthropic or OpenAI change that, something may stop working until an update — please open an [issue](https://github.com/DanT2000/ai-project-hub/issues).
 
 ---
 
@@ -131,8 +151,8 @@ It is unofficial and depends on how Claude Code stores chats. If Anthropic chang
 You need [Node.js 20+](https://nodejs.org/).
 
 ```powershell
-git clone https://github.com/DanT2000/claude-project-hub.git
-cd claude-project-hub
+git clone https://github.com/DanT2000/ai-project-hub.git
+cd ai-project-hub
 
 npm install
 npm test             # tests
@@ -147,7 +167,7 @@ npm run package      # claude-project-hub-x.y.z.vsix
 
 Made by Dmitry Tretyakov ([DanT2000](https://github.com/DanT2000), [appswire.ru](https://appswire.ru)).
 
-Claude and Claude Code are trademarks of Anthropic. This extension is made independently and is not affiliated with Anthropic.
+Claude and Claude Code are trademarks of Anthropic, Codex of OpenAI. This extension is made independently and is not affiliated with Anthropic or OpenAI.
 
 ---
 
@@ -155,6 +175,6 @@ Claude and Claude Code are trademarks of Anthropic. This extension is made indep
 
 **Found it useful?** Star it ⭐ — that's how other people find the project.
 
-[![Star](https://img.shields.io/badge/⭐-Star%20on%20GitHub-F5B83D?style=for-the-badge)](https://github.com/DanT2000/claude-project-hub/stargazers)
+[![Star](https://img.shields.io/badge/⭐-Star%20on%20GitHub-F5B83D?style=for-the-badge)](https://github.com/DanT2000/ai-project-hub/stargazers)
 
 </div>

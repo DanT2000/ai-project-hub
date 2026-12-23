@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { ProjectInfo, ProjectSort, FolderKind, ChatIndex, buildChatIndex, listProjects, topProjects } from './projects';
-import { listSessionFiles, readSessionTitle, normPath } from './sessions';
+import { normPath } from './sessions';
+import { ChatProvider, listSessionFiles, sessionTitle } from './chatSources';
 import { isPinned, dropOnPinned } from './pins';
 import { log, safely, guarded } from './log';
 
@@ -118,12 +119,13 @@ export class ChatItem extends vscode.TreeItem {
     mtime: Date,
     icon: Icons['chat'],
     readonly parent?: ProjectItem,
+    readonly provider: ChatProvider = 'claude',
   ) {
     super(title ?? `Чат ${sessionId.slice(0, 8)}`, vscode.TreeItemCollapsibleState.None);
     // the same chat can show under two expanded projects whose paths share a slug
-    this.id = `${parent?.branch ?? ''}chat:${normPath(projectPath)}:${sessionId}`;
-    this.description = formatWhen(mtime);
-    this.tooltip = `${title ?? sessionId}\n\n${CLICK_HINT}`;
+    this.id = `${parent?.branch ?? ''}chat:${provider}:${normPath(projectPath)}:${sessionId}`;
+    this.description = `${provider === 'codex' ? 'Codex' : 'Claude'} · ${formatWhen(mtime)}`;
+    this.tooltip = `${provider === 'codex' ? 'Codex' : 'Claude'} · ${title ?? sessionId}\n\n${CLICK_HINT}`;
     this.iconPath = icon;
     this.contextValue = 'claudeProjectHub.chat';
     this.command = { command: 'claudeProjectHub.click', title: 'Выбрать', arguments: [this] };
@@ -132,10 +134,10 @@ export class ChatItem extends vscode.TreeItem {
 
 export type Node = ProjectItem | ChatItem;
 
-function chatItems(dataDir: string, folder: string, icons: Icons, parent?: ProjectItem): ChatItem[] {
-  return listSessionFiles(dataDir, folder)
+function chatItems(dataDir: string, folder: string, icons: Icons, parent?: ProjectItem, codexDir?: string): ChatItem[] {
+  return listSessionFiles(dataDir, folder, codexDir)
     .slice(0, MAX_CHATS_SHOWN)
-    .map(s => new ChatItem(folder, s.id, s.file, readSessionTitle(s.file), s.mtime, icons.chat, parent));
+    .map(s => new ChatItem(folder, s.id, s.file, sessionTitle(s), s.mtime, s.provider === 'codex' ? new vscode.ThemeIcon('hubot') : icons.chat, parent, s.provider));
 }
 
 /**
@@ -157,6 +159,7 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node>, vscode.TreeD
     private readonly pins: () => string[],
     private readonly savePins: (pins: string[]) => Promise<void>,
     private readonly sort: () => ProjectSort,
+    private readonly codexDir: () => string = () => '',
   ) {}
 
   /** `keepIndex` redraws the list without reading every chat file again, e.g. after pinning or re-sorting. */
@@ -193,7 +196,7 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node>, vscode.TreeD
     if (node instanceof ProjectItem) {
       return safely(`listing ${node.project.path} failed`, [], () => [
         ...this.items(listProjects(root, node.project.path, this.chatIndex(), this.sort()), false, node),
-        ...chatItems(this.dataDir(), node.project.path, this.icons, node),
+        ...chatItems(this.dataDir(), node.project.path, this.icons, node, this.codexDir()),
       ]);
     }
     return [];
@@ -219,7 +222,7 @@ export class ProjectsTree implements vscode.TreeDataProvider<Node>, vscode.TreeD
   });
 
   private chatIndex(): ChatIndex {
-    return (this.index ??= buildChatIndex(this.dataDir()));
+    return (this.index ??= buildChatIndex(this.dataDir(), this.codexDir()));
   }
 
   private items(projects: ProjectInfo[], atTop: boolean, parentItem?: ProjectItem): ProjectItem[] {
@@ -248,6 +251,7 @@ export class CurrentChatsTree implements vscode.TreeDataProvider<ChatItem> {
     private readonly dataDir: () => string,
     private readonly currentFolder: () => string | undefined,
     private readonly icons: Icons,
+    private readonly codexDir: () => string = () => '',
   ) {}
 
   refresh(): void {
@@ -265,6 +269,6 @@ export class CurrentChatsTree implements vscode.TreeDataProvider<ChatItem> {
   getChildren(node?: ChatItem): ChatItem[] {
     const folder = this.currentFolder();
     if (node || !folder) return [];
-    return safely(`listing chats of ${folder} failed`, [], () => chatItems(this.dataDir(), folder, this.icons));
+    return safely(`listing chats of ${folder} failed`, [], () => chatItems(this.dataDir(), folder, this.icons, undefined, this.codexDir()));
   }
 }

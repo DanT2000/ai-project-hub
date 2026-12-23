@@ -1,8 +1,8 @@
 {
   "name": "claude-project-hub",
-  "displayName": "Project Hub for Claude Code",
-  "description": "Неофициальное расширение: проекты и чаты Claude Code в одной панели — открыть проект с последним чатом, в этом или новом окне, на любой глубине папок.",
-  "version": "0.12.0",
+  "displayName": "AI Project Hub — Claude Code & Codex",
+  "description": "Проекты и чаты Claude Code и Codex в одной панели VS Code: папки, история и поиск.",
+  "version": "0.14.0",
   "publisher": "appswire",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -20,6 +20,8 @@
   "keywords": [
     "claude",
     "claude code",
+    "codex",
+    "openai codex",
     "projects",
     "project manager",
     "chats",
@@ -33,11 +35,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/DanT2000/claude-project-hub.git"
+    "url": "https://github.com/DanT2000/ai-project-hub.git"
   },
-  "homepage": "https://github.com/DanT2000/claude-project-hub#readme",
+  "homepage": "https://github.com/DanT2000/ai-project-hub#readme",
   "bugs": {
-    "url": "https://github.com/DanT2000/claude-project-hub/issues"
+    "url": "https://github.com/DanT2000/ai-project-hub/issues"
   },
   "contributes": {
     "viewsContainers": {
@@ -125,43 +127,43 @@
         "command": "claudeProjectHub.refresh",
         "title": "Обновить",
         "icon": "$(refresh)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.sortByName",
         "title": "Сортировать по алфавиту",
         "icon": "$(case-sensitive)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.sortByActivity",
         "title": "Сортировать по последнему чату",
         "icon": "$(history)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.createProject",
         "title": "Новый проект",
         "icon": "$(new-folder)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.selectRoot",
         "title": "Выбрать папку проектов",
         "icon": "$(folder-library)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.newChatCurrent",
         "title": "Новый чат в открытом проекте",
         "icon": "$(add)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.searchChats",
         "title": "Найти чат…",
         "icon": "$(search)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.click",
@@ -214,12 +216,12 @@
         "command": "claudeProjectHub.chooseLocation",
         "title": "Где показывать разделы Claude…",
         "icon": "$(layout)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.toggleFiles",
         "title": "Показывать файлы проекта во вкладке",
-        "category": "Project Hub for Claude Code",
+        "category": "AI Project Hub",
         "toggled": "config.claudeProjectHub.showFiles"
       },
       {
@@ -231,7 +233,7 @@
         "command": "claudeProjectHub.showLog",
         "title": "Показать журнал",
         "icon": "$(output)",
-        "category": "Project Hub for Claude Code"
+        "category": "AI Project Hub"
       },
       {
         "command": "claudeProjectHub.createProjectIn",
@@ -307,13 +309,43 @@
       {
         "command": "claudeProjectHub.fileDelete",
         "title": "Удалить"
+      },
+      {
+        "command": "claudeProjectHub.useCodexByDefault",
+        "title": "Плюс → Codex по умолчанию",
+        "toggled": "config.claudeProjectHub.newChatMode == 'default' && config.claudeProjectHub.defaultProvider == 'codex'"
+      },
+      {
+        "command": "claudeProjectHub.useClaudeByDefault",
+        "title": "Плюс → Claude Code по умолчанию",
+        "toggled": "config.claudeProjectHub.newChatMode == 'default' && config.claudeProjectHub.defaultProvider == 'claude'"
+      },
+      {
+        "command": "claudeProjectHub.newChatButtons",
+        "title": "Две кнопки: Claude Code и Codex",
+        "toggled": "config.claudeProjectHub.newChatMode == 'buttons'"
+      },
+      {
+        "command": "claudeProjectHub.newChatAsk",
+        "title": "Плюс → выбирать помощника",
+        "toggled": "config.claudeProjectHub.newChatMode == 'ask'"
+      },
+      {
+        "command": "claudeProjectHub.newClaudeChat",
+        "title": "Новый чат Claude Code",
+        "icon": "media/claude-chat.svg"
+      },
+      {
+        "command": "claudeProjectHub.newCodexChat",
+        "title": "Новый чат Codex",
+        "icon": "media/codex-chat.svg"
       }
     ],
     "menus": {
       "view/title": [
         {
           "command": "claudeProjectHub.newChatCurrent",
-          "when": "view =~ /^claudeProjectHub[.](current|explorerChats)$/ && workspaceFolderCount > 0",
+          "when": "view =~ /^claudeProjectHub[.](current|explorerChats)$/ && workspaceFolderCount > 0 && config.claudeProjectHub.newChatMode != 'buttons'",
           "group": "navigation@1"
         },
         {
@@ -385,18 +417,33 @@
           "command": "claudeProjectHub.fileOpenInTerminal",
           "when": "view == claudeProjectHub.files",
           "group": "1_open@2"
+        },
+        {
+          "submenu": "claudeProjectHub.newChatBehavior",
+          "when": "view =~ /^claudeProjectHub[.]/",
+          "group": "8_chatProvider"
+        },
+        {
+          "command": "claudeProjectHub.newClaudeChat",
+          "when": "view =~ /^claudeProjectHub[.](current|explorerChats)$/ && workspaceFolderCount > 0 && config.claudeProjectHub.newChatMode == 'buttons'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "claudeProjectHub.newCodexChat",
+          "when": "view =~ /^claudeProjectHub[.](current|explorerChats)$/ && workspaceFolderCount > 0 && config.claudeProjectHub.newChatMode == 'buttons'",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
         {
           "command": "claudeProjectHub.newChat",
-          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/ && config.claudeProjectHub.newChatMode != 'buttons'",
           "group": "inline@1"
         },
         {
           "command": "claudeProjectHub.openProjectNewWindow",
           "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
-          "group": "inline@2"
+          "group": "inline@3"
         },
         {
           "command": "claudeProjectHub.openProject",
@@ -410,7 +457,7 @@
         },
         {
           "command": "claudeProjectHub.newChat",
-          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/ && config.claudeProjectHub.newChatMode != 'buttons'",
           "group": "1_open@3"
         },
         {
@@ -537,6 +584,26 @@
           "command": "claudeProjectHub.fileDelete",
           "when": "view == claudeProjectHub.files && viewItem =~ /^claudeProjectHub[.](dir|file)/",
           "group": "8_edit@2"
+        },
+        {
+          "command": "claudeProjectHub.newClaudeChat",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/ && config.claudeProjectHub.newChatMode == 'buttons'",
+          "group": "inline@1"
+        },
+        {
+          "command": "claudeProjectHub.newClaudeChat",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/ && config.claudeProjectHub.newChatMode == 'buttons'",
+          "group": "1_open@3"
+        },
+        {
+          "command": "claudeProjectHub.newCodexChat",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/ && config.claudeProjectHub.newChatMode == 'buttons'",
+          "group": "inline@2"
+        },
+        {
+          "command": "claudeProjectHub.newCodexChat",
+          "when": "view =~ /^claudeProjectHub[.](projects|explorerProjects)$/ && viewItem =~ /^claudeProjectHub[.]project/ && config.claudeProjectHub.newChatMode == 'buttons'",
+          "group": "1_open@4"
         }
       ],
       "commandPalette": [
@@ -685,16 +752,39 @@
           "command": "claudeProjectHub.showLog",
           "when": "viewContainer == workbench.view.extension.claudeProjectHub",
           "group": "2_log@1"
+        },
+        {
+          "submenu": "claudeProjectHub.newChatBehavior",
+          "when": "viewContainer == workbench.view.extension.claudeProjectHub",
+          "group": "1_chatProvider"
+        }
+      ],
+      "claudeProjectHub.newChatBehavior": [
+        {
+          "command": "claudeProjectHub.newChatButtons",
+          "group": "1_mode@1"
+        },
+        {
+          "command": "claudeProjectHub.newChatAsk",
+          "group": "1_mode@2"
+        },
+        {
+          "command": "claudeProjectHub.useClaudeByDefault",
+          "group": "2_default@1"
+        },
+        {
+          "command": "claudeProjectHub.useCodexByDefault",
+          "group": "2_default@2"
         }
       ]
     },
     "configuration": {
-      "title": "Project Hub for Claude Code",
+      "title": "AI Project Hub",
       "properties": {
         "claudeProjectHub.rootFolder": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Папка, в которой лежат ваши проекты. Каждая подпапка — отдельный проект со своими чатами Claude Code."
+          "markdownDescription": "Папка, в которой лежат ваши проекты. Каждая подпапка — отдельный проект со своими чатами Claude Code или Codex."
         },
         "claudeProjectHub.pinnedProjects": {
           "type": "array",
@@ -720,7 +810,7 @@
         "claudeProjectHub.openChatOnProjectOpen": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "При открытии проекта сразу открывать его последний чат Claude Code (или новый, если чатов нет)."
+          "markdownDescription": "При открытии проекта сразу открывать его последний чат Claude Code или Codex (или новый, если чатов нет)."
         },
         "claudeProjectHub.claudeDataDir": {
           "type": "string",
@@ -744,6 +834,35 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Показывать во вкладке «Проекты и чаты» раздел «Файлы проекта» (дерево файлов со значками из темы Проводника)."
+        },
+        "claudeProjectHub.codexDataDir": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Каталог данных Codex. Пусто — `CODEX_HOME` или `~/.codex`. Показываются локальные активные чаты."
+        },
+        "claudeProjectHub.defaultProvider": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "codex"
+          ],
+          "default": "claude",
+          "markdownDescription": "Помощник для режима «Один плюс: помощник по умолчанию» и проектов без истории. Меню «⋯» → «Кнопки новых чатов» позволяет выбрать его и включить этот режим."
+        },
+        "claudeProjectHub.newChatMode": {
+          "type": "string",
+          "enum": [
+            "buttons",
+            "ask",
+            "default"
+          ],
+          "enumDescriptions": [
+            "Две отдельные кнопки Claude Code и Codex: каждая сразу создаёт свой чат.",
+            "Один плюс: при нажатии выбрать Claude Code или Codex.",
+            "Один плюс: сразу начать чат с помощником по умолчанию."
+          ],
+          "default": "buttons",
+          "markdownDescription": "Вид и поведение кнопок нового чата. Можно менять в меню «⋯» → «Кнопки новых чатов»."
         }
       }
     },
@@ -775,6 +894,12 @@
         "key": "ctrl+v",
         "mac": "cmd+v",
         "when": "focusedView == claudeProjectHub.files && !inputFocus"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "claudeProjectHub.newChatBehavior",
+        "label": "Кнопки новых чатов"
       }
     ]
   },

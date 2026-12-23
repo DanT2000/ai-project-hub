@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { listSessionFiles, samePath, normPath } from './sessions';
+import { samePath, normPath } from './sessions';
+import { ChatProvider, listSessionFiles } from './chatSources';
+import { codexChatResource } from './codex';
 import { ensureWorkspaceFile } from './workspaceFile';
 import { log } from './log';
 
-export type ChatTarget = { kind: 'last' } | { kind: 'new' } | { kind: 'session'; id: string } | { kind: 'none' };
+export type ChatTarget = ({ kind: 'last' } | { kind: 'new' } | { kind: 'session'; id: string } | { kind: 'none' }) & { provider?: ChatProvider };
 
 export interface PendingOpen {
   folder: string;
@@ -21,6 +23,8 @@ export class Opener {
   constructor(
     private readonly ctx: vscode.ExtensionContext,
     private readonly dataDir: () => string,
+    private readonly codexDir: () => string = () => '',
+    private readonly defaultProvider: () => ChatProvider = () => 'claude',
   ) {}
 
   currentFolder(): string | undefined {
@@ -85,6 +89,27 @@ export class Opener {
 
   async openChat(folder: string, target: ChatTarget): Promise<void> {
     if (target.kind === 'none') return;
+    let sessionId = target.kind === 'session' ? target.id : undefined;
+    let provider = target.provider ?? this.defaultProvider();
+    if (target.kind === 'last') {
+      const latest = listSessionFiles(this.dataDir(), folder, this.codexDir())[0];
+      sessionId = latest?.id;
+      provider = latest?.provider ?? provider;
+    }
+    if (provider === 'codex') {
+      const codex = vscode.extensions.getExtension('openai.chatgpt');
+      if (!codex) {
+        void vscode.window.showWarningMessage('Для открытия чатов Codex установите расширение OpenAI Codex.');
+        return;
+      }
+      if (!codex.isActive) await codex.activate();
+      if (sessionId) {
+        await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.parse(codexChatResource(sessionId)), 'chatgpt.conversationEditor');
+      } else {
+        await vscode.commands.executeCommand('chatgpt.newCodexPanel');
+      }
+      return;
+    }
     const ext = vscode.extensions.getExtension(CLAUDE_EXTENSION);
     if (!ext) {
       log.warn('Claude Code extension is not installed; cannot open a chat');
@@ -100,9 +125,6 @@ export class Opener {
     }
     if (!ext.isActive) await ext.activate();
 
-    let sessionId: string | undefined;
-    if (target.kind === 'session') sessionId = target.id;
-    if (target.kind === 'last') sessionId = listSessionFiles(this.dataDir(), folder)[0]?.id;
     log.info(`${CLAUDE_OPEN}(${sessionId ?? 'new conversation'}) for ${folder}`);
     // without a session id Claude Code starts a new conversation
     await vscode.commands.executeCommand(CLAUDE_OPEN, sessionId);

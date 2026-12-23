@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { listAllSessions, normPath } from './sessions';
+import { normPath } from './sessions';
+import { listAllSessions } from './chatSources';
 
 /**
  * - `code`: a software project (git, package.json, …); only its subfolders that
@@ -36,9 +37,9 @@ export interface ChatIndex {
   folders: FolderChats[];
 }
 
-export function buildChatIndex(dataDir: string): ChatIndex {
+export function buildChatIndex(dataDir: string, codexDir?: string): ChatIndex {
   const byKey = new Map<string, FolderChats>();
-  for (const s of listAllSessions(dataDir)) {
+  for (const s of listAllSessions(dataDir, codexDir)) {
     if (!s.cwd) continue;
     const key = normPath(s.cwd);
     const entry = byKey.get(key);

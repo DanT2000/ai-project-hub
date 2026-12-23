@@ -11,6 +11,7 @@ import { ProjectSort } from './projects';
 import { pin, unpin, isPinned } from './pins';
 import { registerFileCommands, showInOS } from './fileActions';
 import { ChatSearch } from './chatSearch';
+import { ChatProvider } from './chatSources';
 import { initLog, log, guarded } from './log';
 
 const SECTION = 'claudeProjectHub';
@@ -64,6 +65,14 @@ function dataDir(): string {
   );
 }
 
+function codexDir(): string {
+  return config().get<string>('codexDataDir', '').trim() || process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+}
+
+function defaultProvider(): ChatProvider {
+  return config().get<string>('defaultProvider') === 'codex' ? 'codex' : 'claude';
+}
+
 /** Pinned project folders in the order they stand at the top of the list. */
 function pinnedFolders(): string[] {
   const pins = config().get<unknown>('pinnedProjects', []);
@@ -98,7 +107,7 @@ async function offerReload(reason: string): Promise<void> {
   reloadOffered = true;
   const reload = 'Перезагрузить окно';
   const choice = await vscode.window.showWarningMessage(
-    'Project Hub for Claude Code обновился. Перезагрузите это окно, чтобы появились новые разделы и настройки.',
+    'AI Project Hub обновился. Перезагрузите это окно, чтобы появились новые разделы и настройки.',
     reload,
   );
   if (choice === reload) await vscode.commands.executeCommand('workbench.action.reloadWindow');
@@ -133,7 +142,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       'showFiles',
     )}; dataDir=${dataDir()}`,
   );
-  const opener = new Opener(ctx, dataDir);
+  const opener = new Opener(ctx, dataDir, codexDir, defaultProvider);
   const treeIcons = icons(ctx);
   const savePins = (pins: string[]) => updateSetting('pinnedProjects', pins);
   const projects = new ProjectsTree(
@@ -144,8 +153,9 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     pinnedFolders,
     savePins,
     projectSort,
+    codexDir,
   );
-  const current = new CurrentChatsTree(dataDir, () => opener.currentFolder(), treeIcons);
+  const current = new CurrentChatsTree(dataDir, () => opener.currentFolder(), treeIcons, codexDir);
   // the same lists are offered in our own tab and in the Explorer; a setting decides which show
   const projectsViews = [`${SECTION}.projects`, `${SECTION}.explorerProjects`]
     .map(id =>
@@ -236,12 +246,40 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     debounce = setTimeout(refreshAll, 1500);
   };
   // chat files are appended to constantly; only new or deleted chats change the tree
-  const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(vscode.Uri.file(path.join(dataDir(), 'projects')), '*/*.jsonl'),
-    false,
-    true,
-    false,
-  );
+  let chatWatchers: vscode.Disposable[] = [];
+  const watchChats = () => {
+    chatWatchers.forEach(w => w.dispose());
+    chatWatchers = [];
+    for (const [directory, pattern] of [
+      [path.join(dataDir(), 'projects'), '*/*.jsonl'],
+      [path.join(codexDir(), 'sessions'), '**/*.jsonl'],
+      [codexDir(), 'session_index.jsonl'],
+    ]) {
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(directory), pattern));
+      chatWatchers.push(watcher, watcher.onDidCreate(refreshSoon), watcher.onDidChange(refreshSoon), watcher.onDidDelete(refreshSoon));
+    }
+  };
+  watchChats();
+  ctx.subscriptions.push({ dispose: () => { clearTimeout(debounce); chatWatchers.forEach(w => w.dispose()); } });
+
+  const newChat = async (folder: string, explicitProvider?: ChatProvider) => {
+    let provider = explicitProvider;
+    if (!provider && config().get<string>('newChatMode', 'buttons') === 'default') provider = defaultProvider();
+    if (!provider) {
+      const picked = await vscode.window.showQuickPick([
+        { label: 'Claude Code', provider: 'claude' as const },
+        { label: 'Codex', provider: 'codex' as const },
+      ], { title: 'С каким помощником начать чат?' });
+      if (!picked) return;
+      provider = picked.provider;
+    }
+    await opener.open(folder, { kind: 'new', provider }, false);
+  };
+
+  const setDefaultProvider = async (provider: ChatProvider) => {
+    await updateSetting('defaultProvider', provider);
+    await updateSetting('newChatMode', 'default');
+  };
 
   const createProject = async (parent: string) => {
     const name = await vscode.window.showInputBox({
@@ -256,7 +294,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     fs.mkdirSync(folder, { recursive: true });
     log.info(`created project folder ${folder}`);
     projects.refresh();
-    await opener.open(folder, { kind: 'new' }, false);
+    await newChat(folder);
   };
 
   const chatTargetOnOpen = () =>
@@ -265,13 +303,14 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const open = (node: Node, newWindow: boolean) =>
     node instanceof ProjectItem
       ? opener.open(node.project.path, chatTargetOnOpen(), newWindow)
-      : opener.open(node.projectPath, { kind: 'session', id: node.sessionId }, newWindow);
+      : opener.open(node.projectPath, { kind: 'session', id: node.sessionId, provider: node.provider }, newWindow);
 
   const search = new ChatSearch({
     indexFile: path.join(ctx.globalStorageUri.fsPath, 'search-index.json'),
     dataDir,
+    codexDir,
     root: rootFolder,
-    open: (folder, id, newWindow) => opener.open(folder, { kind: 'session', id }, newWindow),
+    open: (folder, id, newWindow, provider) => opener.open(folder, { kind: 'session', id, provider }, newWindow),
   });
 
   const doubleClick = new DoubleClickDetector(DOUBLE_CLICK_MS);
@@ -309,12 +348,10 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     ...chatsViews.map(v => openOnCtrlClick(v)),
     // chat titles change while a chat runs; re-read them when the list comes back into view
     ...chatsViews.map(v => v.onDidChangeVisibility(e => e.visible && current.refresh())),
-    watcher,
-    watcher.onDidCreate(refreshSoon),
-    watcher.onDidDelete(refreshSoon),
     vscode.workspace.onDidChangeConfiguration(e => {
       if (e.affectsConfiguration(SECTION)) {
         void updateHasRoot();
+        if (e.affectsConfiguration(`${SECTION}.claudeDataDir`) || e.affectsConfiguration(`${SECTION}.codexDataDir`)) watchChats();
         // pinning and sorting only rearrange the list, the chats stay the same
         projects.refresh(
           e.affectsConfiguration(`${SECTION}.pinnedProjects`) || e.affectsConfiguration(`${SECTION}.projectSort`),
@@ -336,11 +373,25 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
 
     command('showLog', () => log.show()),
 
+    command('useCodexByDefault', () => setDefaultProvider('codex')),
+    command('useClaudeByDefault', () => setDefaultProvider('claude')),
+
+    command('newChatButtons', () => updateSetting('newChatMode', 'buttons')),
+    command('newChatAsk', () => updateSetting('newChatMode', 'ask')),
+    command('newClaudeChat', (item?: ProjectItem) => {
+      const folder = item?.project.path ?? opener.currentFolder();
+      if (folder) return newChat(folder, 'claude');
+    }),
+    command('newCodexChat', (item?: ProjectItem) => {
+      const folder = item?.project.path ?? opener.currentFolder();
+      if (folder) return newChat(folder, 'codex');
+    }),
+
     command('chooseLocation', async () => {
       const now = config().get<Location>('location', 'panel');
       const picked = await vscode.window.showQuickPick(
         LOCATIONS.map(l => ({ ...l, description: l.value === now ? '(сейчас)' : undefined })),
-        { title: 'Где показывать чаты и проекты Claude' },
+        { title: 'Где показывать чаты и проекты' },
       );
       if (picked) await updateSetting('location', picked.value);
     }),
@@ -387,7 +438,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
         `Удалить проект «${item.project.label}»?`,
         {
           modal: true,
-          detail: `Папка ${folder} со всем содержимым будет перемещена в корзину. История чатов Claude этого проекта останется.`,
+          detail: `Папка ${folder} со всем содержимым будет перемещена в корзину. История чатов Claude и Codex этого проекта останется.`,
         },
         confirm,
       );
@@ -417,11 +468,11 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     command('openProject', (item: ProjectItem) => open(item, false)),
     command('openProjectNewWindow', (item: ProjectItem) => open(item, true)),
     command('newChat', (item: ProjectItem) =>
-      opener.open(item.project.path, { kind: 'new' }, false),
+      newChat(item.project.path),
     ),
     command('newChatCurrent', () => {
       const folder = opener.currentFolder();
-      if (folder) return opener.open(folder, { kind: 'new' }, false);
+      if (folder) return newChat(folder);
     }),
     command('revealInOS', (item: ProjectItem) => showInOS(vscode.Uri.file(item.project.path), true)),
     command('openChat', (item: Node) => open(item, false)),

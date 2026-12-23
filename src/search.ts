@@ -1,13 +1,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { chatFilePaths, promptText } from './sessions';
+import { codexId, codexMessageTexts, listCodexSessions } from './codex';
+import { ChatProvider } from './chatSources';
 
 // Search across the chats of every project. Chat files hold mostly tool output (gigabytes
 // in all), so the words of the conversation itself are kept in an index that is read once
 // and then only caught up with what each chat file has gained since.
 
 /** Bumped whenever the stored form changes; an index of another version is rebuilt. */
-const INDEX_VERSION = 1;
+const INDEX_VERSION = 2;
 const READ_CHUNK = 1024 * 1024;
 /** A pasted log is not what a chat is remembered by; long messages keep only their start. */
 const MESSAGE_MAX = 10_000;
@@ -17,6 +19,7 @@ const SNIPPET_AFTER = 80;
 export interface IndexedChat {
   file: string;
   id: string;
+  provider?: ChatProvider;
   /** Bytes read so far: up to the end of the last complete line. */
   size: number;
   mtimeMs: number;
@@ -36,7 +39,7 @@ export interface SearchHit {
 }
 
 export function blankEntry(file: string): IndexedChat {
-  return { file, id: path.basename(file, '.jsonl'), size: 0, mtimeMs: 0, text: '' };
+  return { file, id: codexId(file) ?? path.basename(file, '.jsonl'), provider: codexId(file) && path.basename(file).startsWith('rollout-') ? 'codex' : 'claude', size: 0, mtimeMs: 0, text: '' };
 }
 
 export function chatTitle(chat: IndexedChat): string | undefined {
@@ -65,6 +68,20 @@ function messageTexts(content: unknown): string[] {
 }
 
 function absorbLine(chat: IndexedChat, line: Buffer): void {
+  if (chat.provider === 'codex') {
+    // Only actual conversation messages; tool output, reasoning and injected context stay out.
+    if (line.indexOf('"response_item"') === -1) return;
+    try {
+      const rec = JSON.parse(line.toString('utf8'));
+      const message = codexMessageTexts(rec);
+      if (!message) return;
+      for (const text of message.texts.map(t => t.slice(0, MESSAGE_MAX))) {
+        if (message.role === 'user') chat.prompt ??= text.replace(/\s+/g, ' ').slice(0, 80);
+        chat.text += (chat.text ? '\n' : '') + text;
+      }
+    } catch { /* Partial or malformed record. */ }
+    return;
+  }
   const needCwd = !chat.cwd && line.indexOf(CWD) !== -1;
   if (!needCwd && (!MARKERS.some(m => line.indexOf(m) !== -1) || line.indexOf(TOOL_RESULT) !== -1)) return;
   let rec: any;
@@ -139,14 +156,19 @@ export async function updateIndex(
   dataDir: string,
   previous: readonly IndexedChat[],
   onProgress?: (done: number, total: number, chats: IndexedChat[]) => void,
+  codexDir?: string,
 ): Promise<IndexedChat[]> {
   const known = new Map(previous.map(c => [c.file, c]));
-  const chats = chatFilePaths(dataDir)
+  const codex = codexDir ? listCodexSessions(codexDir) : [];
+  const chats = [...chatFilePaths(dataDir), ...codex.map(s => s.file)]
     .map(file => ({ chat: known.get(file) ?? blankEntry(file), mtime: mtimeOf(file) }))
     .sort((a, b) => b.mtime - a.mtime)
     .map(c => c.chat);
+  const codexByFile = new Map(codex.map(s => [s.file, s]));
   for (let i = 0; i < chats.length; i++) {
     await catchUp(chats[i]);
+    const meta = codexByFile.get(chats[i].file);
+    if (meta) { chats[i].cwd = meta.cwd; chats[i].aiTitle = meta.title; }
     onProgress?.(i + 1, chats.length, chats);
   }
   return chats;
