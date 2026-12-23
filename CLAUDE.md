@@ -15,7 +15,7 @@
 
 - Магазин VS Code: издатель `appswire` (Дмитрий Третьяков), страница https://marketplace.visualstudio.com/items?itemName=appswire.claude-project-hub. Новая версия: поднять `version`, `npm run package`, загрузить `.vsix` на https://marketplace.visualstudio.com/manage/publishers/appswire (у расширения `···` → Update).
 - Исходники: https://github.com/DanT2000/ai-project-hub (публичный). Картинки README берутся с GitHub (`vsce` переписывает относительные ссылки на `raw/HEAD`), поэтому до загрузки в магазин нужен push.
-- Иконка магазина — `media/icon.png` 256×256, исходник `media/icon-marketplace.svg`. Иконка слева — одноцветная `media/icon.svg`, VS Code красит её сам.
+- Иконка магазина — `media/icon.png` 256×256, исходник `media/icon-marketplace.png` 512×512 (с 0.14.1; нарисован в ChatGPT, края подрезаны на 3 px от светлого ореола; вместо логотипа OpenAI справа `>_`, как на кнопке Codex, — чужие логотипы в иконке расширения не ставим). Иконка слева — одноцветная `media/icon.svg`, VS Code красит её сам.
 - Скриншоты `docs/*.png` сняты на выдуманных проектах в профиле VS Code «Demo», не на настоящих данных: в README и магазине не должно быть чужих имён и путей.
 
 ## Устройство
